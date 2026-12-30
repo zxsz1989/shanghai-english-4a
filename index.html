@@ -127,7 +127,16 @@ dialog[open]{position:fixed;z-index:5;inset:0;margin:auto;height:fit-content}
 .empty{padding:34px 0;text-align:center}
 .empty p{margin:10px auto 20px}
 @media(max-width:760px){.notebook{padding:18px 14px}.notebook h2{font-size:1.25rem}.notebook .primary{padding:8px 14px}.bookTabs{padding:4px;gap:2px;margin-top:14px}.bookTabs button{font-size:.88rem;gap:4px}.mistake h3{font-size:1.08rem}.mistake{padding:17px 0}.source{font-size:.83rem}.solution{font-size:.96rem}.notebook .row{gap:6px}}
-@media(max-width:370px){.bookTabs button{font-size:.82rem;flex-direction:column;gap:0;padding:3px 0}.bookTabs b{font-size:.78rem}}</style></head><body>
+@media(max-width:370px){.bookTabs button{font-size:.82rem;flex-direction:column;gap:0;padding:3px 0}.bookTabs b{font-size:.78rem}}#cloudBar{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;font-weight:600;color:#466389;font-size:14px;margin:6px 0}
+#cloudOpen{background:#e4efff;color:#1655ae;font-size:14px;border:1px solid #c8ddff;padding:8px 14px;border-radius:15px;min-height:38px}
+.cloudForm{font-size:16px;line-height:1.6}
+.cloudForm p,.cloudForm label,.cloudForm details{display:block;margin:12px 0}
+.cloudForm details{padding:12px;background:#f3f7ff;border-radius:14px}
+.cloudForm summary{cursor:pointer;font-weight:bold}
+.cloudForm input[type=checkbox]{display:inline-block;width:19px;height:19px;margin:0 4px 0 0;vertical-align:middle;accent-color:#1763d5}
+#cloudCode{display:block;width:100%;border:2px solid #cedef6;border-radius:12px;padding:12px;font:16px system-ui;margin:6px 0}
+#cloudMsg{color:#9b490b;font-size:15px}
+@media print{#cloudBar{display:none}}</style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <linearGradient id="skin" x2=".2" y2="1"><stop stop-color="#4ebaff"/><stop offset="1" stop-color="#2972ed"/></linearGradient>
 <g id="whale" stroke-linejoin="round" stroke-linecap="round">
@@ -166,7 +175,7 @@ dialog[open]{position:fixed;z-index:5;inset:0;margin:auto;height:fit-content}
 <g stroke="#fff" stroke-width="3" fill="none"><circle cx="214" cy="138" r="6"/><circle cx="198" cy="152" r="3"/><circle cx="423" cy="64" r="5"/></g>
 </svg>
 <div class="heroText"><div class="grade">上海 · 四年级上册 <span>五四学制 · 新教材</span></div><h1>英语语法<span>期末复习</span></h1><div id="progress"></div></div></section>
-<div id="app"></div>
+<div id="cloudBar"></div><div id="app"></div>
 <footer>沪教版 · 五四学制 · 四年级上册　·　原创题目 <span id="storage"></span></footer></main>
 <dialog id="dialog"></dialog><div id="paper"></div>
 <script>
@@ -193,7 +202,127 @@ pin:'M12 22S4 14 4 9a8 8 0 0 1 16 0q0 5-8 13Zm0-16a3 3 0 1 1-.1 0Z',
 ask:'M3 20l1-5a9 9 0 1 1 5 5ZM9 9a3 3 0 1 1 5 2l-2 2m0 3h.01'
 }
 const icon=(type,n=20)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[type]}"/></svg>`
-const $=id=>document.getElementById(id), dialog=$('dialog'),key='huWhale54-shanghai-250'
+const cloud=(()=>{
+ const base='huWhale54-shanghai-250', index=base+'-active', host='https://whale-4a-submit-zx89.claykitten256.chatgpt.site/submit'
+ const get=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}}
+ const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v))
+ const profile=get(index), id=profile?.id, key=id?base+'-p'+id:base
+ const pending=key+'-pending', random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),a=>a.toString(16).padStart(2,'0')).join('')
+ let busy=false,issue='',timer,stopped=false
+ const label=n=>'小鲸鱼 '+String(n).padStart(2,'0')
+ const queue=()=>get(pending,[])
+ const linked=()=>id&&get(index)?.device===profile.device
+ const notice=()=>{
+   if(!$('cloudBar'))return
+   $('cloudBar').innerHTML=`<span>${id?label(id)+' · '+(issue||(!linked()?'身份已切换，请刷新':busy?'同步中':queue().length?'待同步 '+queue().length+' 条':'已同步')):'仅在本机练习'}</span><button type="button" id="cloudOpen">${id?'管理同步':'输入学习码'}</button>`
+   $('cloudOpen').onclick=open
+ }
+ async function post(body){
+   const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),12000)
+   try{
+     const res=await fetch(host,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal,keepalive:true})
+     if(res.status===403)throw Error('无效')
+     if(!res.ok)throw Error('请求失败')
+     return await res.json()
+   }finally{clearTimeout(timeout)}
+ }
+ function add(kind,items,to=pending){
+   if(!items.length)return
+   const event={id:random(16),at:Date.now(),kind,items}
+   put(to,[...get(to,[]),event])
+ }
+ const pairs=run=>run.list.map(n=>[n,Number(right(data[n],run.answers[n]))])
+ function capture(run,mode){
+   if(!linked()||stopped)return
+   try{
+     if(mode===1)add('exam'+s.paper,pairs(run))
+     else add(mode?'redo':'practice',[[q.id,Number(right(q,run.answers[q.id]))]])
+     flush()
+   }catch{issue='保存失败，请检查空间';notice()}
+ }
+ async function flush(){
+   if(!linked()||busy||stopped)return
+   clearTimeout(timer)
+   const list=queue().slice(0,20)
+   if(!list.length){notice();return}
+   busy=true;issue='';notice()
+   try{
+     const r=await post({action:'send',device:profile.device,events:list})
+     if(!r.ok)throw Error()
+     const ids=new Set(list.map(e=>e.id))
+     put(pending,queue().filter(e=>!ids.has(e.id)))
+   }catch(e){
+     if(e.message==='无效'){stopped=true;issue='学习码已失效'}
+     else issue='待联网补传'
+   }finally{
+     busy=false;notice()
+     if(!stopped&&queue().length)timer=setTimeout(flush,issue?30000:100)
+   }
+ }
+ function exit(){
+   if(linked())localStorage.removeItem(index)
+   location.reload()
+ }
+ function open(){
+   if(id){
+     modal('管理同步',`<p>${label(id)}　·　${issue||'待同步 '+queue().length+' 条'}</p><p>停止后回到原本的本机练习。个人进度仍保留在此浏览器，换人请先停止，再绑定新码。恢复同一编号需管理员重发学习码。</p><p>停止时放弃尚未上传的记录。已上传的报告由管理员保管，也可以在这里删除。</p><div class="row"><button class="primary" id="cloudRetry">立即同步</button><button class="outline" id="cloudExit">停止同步</button></div><button class="sub wide" id="cloudErase">删除云端记录并解绑</button><p id="cloudMsg" role="status"></p>`)
+     $('cloudRetry').onclick=()=>{doIt('close');flush()}
+     $('cloudExit').onclick=()=>{if(confirm('停止同步并退出该学习码？未传记录将被丢弃。')){localStorage.removeItem(pending);exit()}}
+     $('cloudErase').onclick=async()=>{
+       if(!linked()||!confirm('永久删除此编号的全部云端学习记录并使学习码失效？此操作无法撤销。'))return
+       stopped=true
+       try{
+         if(!(await post({action:'erase',device:profile.device})).ok)throw Error()
+         localStorage.removeItem(pending);exit()
+       }catch{stopped=false;$('cloudMsg').textContent='未能确认删除，请联网重试或联系发码人。'}
+     }
+     return
+   }
+   modal('绑定学习码',`<div class="cloudForm"><p>请家长操作。没有学习码也能继续在本机答题。</p><label>个人学习码<input id="cloudCode" maxlength="24" placeholder="输入或粘贴一次性学习码" autocomplete="off" autocapitalize="characters"></label>
+   <details open><summary>家长须知</summary><p>为方便发码人查看学习情况，将编号、题号、对错、答题时间、试卷与订正状态、授权时间发送至 Sites 的 Cloudflare 数据库，可能在境外处理。仅发码人登录管理后台查看。无需姓名，不上传作答原文。</p><p>记录保留至删除。可在「管理同步」停止或删除，也可联系发码人。每个编号仅绑定一台设备。同一浏览器共用时请先退出。</p></details>
+   <label><input id="cloudAgree" type="checkbox"> 我是监护人，同意上述学习记录同步与境外处理</label>
+   <label><input id="cloudOld" type="checkbox"> 同时复制并上传本机已有进度及错题（仅限本人的记录）</label>
+   <p id="cloudMsg" role="status">默认从空白练习开始，原记录单独保留。</p>
+   <div class="row"><button class="outline" data-do="close">仅本机练习</button><button class="primary" id="cloudBind">确认绑定</button></div></div>`)
+   $('cloudBind').onclick=async()=>{
+     const show=x=>{if($('cloudMsg'))$('cloudMsg').textContent=x}
+     const code=$('cloudCode').value.toUpperCase().replace(/[\s-]/g,''),copy=$('cloudOld').checked
+     if(!/^[A-HJ-NP-Z2-9]{16}$/.test(code))return show('请检查 16 位学习码。')
+     if(!$('cloudAgree').checked)return show('请监护人阅读并勾选同意。')
+     if(!local||get(index))return show('请允许本地存储并刷新网页。')
+     const btn=$('cloudBind')
+     btn.disabled=true;show('正在确认学习码…')
+     try{
+       const temp=base+'-binding', hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)))).join('.')
+       const prev=get(temp),device=prev?.hash===hash?prev.device:random(32)
+       put(temp,{hash,device})
+       const r=await post({action:'bind',consent:1,code,device})
+       if(!Number.isSafeInteger(r.id))throw Error()
+       const next=base+'-p'+r.id,to=next+'-pending'
+       if(!get(next)&&copy){
+         const items=s.sets.flat().flatMap(run=>pairs(run).filter(([n])=>run.answers[n]!==undefined))
+         add('history',items,to)
+         s.exams.forEach((run,i)=>{if(run?.end)add('old'+i,pairs(run),to)})
+         add('mistakes',Object.keys(s.book).map(Number).filter(n=>data[n]).map(n=>[n,Number(!s.errors.includes(n))]),to)
+         put(next,s)
+       }
+       put(index,{id:r.id,device})
+       localStorage.removeItem(temp)
+       location.reload()
+     }catch(e){show(e.message==='无效'?'学习码无效、已使用或已过期，请联系发码人。':'未能连接同步服务，请检查网络和浏览器存储后重试。');btn.disabled=false}
+   }
+ }
+ function start(){
+   if(typeof window.addEventListener!=='function'||!$('cloudBar'))return
+   notice()
+   window.addEventListener('online',flush)
+   window.addEventListener('storage',e=>{if(e.key===index)location.reload()})
+   window.addEventListener('pageshow',()=>{if(get(index)?.device!==profile?.device)location.reload();else flush()})
+   flush()
+ }
+ return {key,id,capture,start}
+})()
+const $=id=>document.getElementById(id), dialog=$('dialog'),key=cloud.key
 const basicText=v=>String(v??'').normalize('NFKC').toLowerCase()
   .replace(/[’‘ʼ‛\u0060]/g,"'").replace(/\s*'\s*/g,"'")
   .replace(/\s+/g,' ').trim().replace(/[.?!。？！]+$/,'').trim()
@@ -222,7 +351,7 @@ const fresh=list=>({list,pos:0,answers:{},draft:{},end:false})
 let s={mode:0,u:1,groups:units.map((_,i)=>i?3:0),sets:practice.map((a,i)=>i?[0,1,2,3].map((_,j)=>fresh(a.slice(j*5,j*5+5))):[fresh(a)]),exams:papers.map(()=>null),paper:-1,redo:null,errors:[]},local=true
 try{
   const raw=localStorage.getItem(key)
-  const old=raw?null:JSON.parse(localStorage.getItem('huWhale54-shanghai-v2')||'null')
+  const old=raw||cloud.id?null:JSON.parse(localStorage.getItem('huWhale54-shanghai-v2')||'null')
   if(raw)s=JSON.parse(raw)
   else if(old){
     function restore(oldRun, list){
@@ -384,7 +513,7 @@ function rebuildBook(){
     for(const run of state.exams)review(run,true)
     review(state.redo)
   }
-  try{inspect(JSON.parse(localStorage.getItem('huWhale54-shanghai-v2')||'null'),false)}catch{}
+  try{if(!cloud.id)inspect(JSON.parse(localStorage.getItem('huWhale54-shanghai-v2')||'null'),false)}catch{}
   inspect(s,true)
   s.errors=s.errors.filter(id=>data[id]&&!regraded.has(id))
   for(const [id,answer] of wrong)s.book[id]={wrong:answer}
@@ -499,7 +628,7 @@ case 'pick':pick(i);break
 case 'remove':t.draft[q.id].splice(i,1);sync();break
 case 'go':t.pos=i;break
 case 'prev':t.pos=Math.max(0,t.pos-1);break
-case 'check':if(!valid()||checked)return;t.answers[q.id]=value();record(q.id);break
+case 'check':if(!valid()||checked)return;t.answers[q.id]=value();record(q.id);cloud.capture(t,s.mode);break
 case 'next':
 if(t.pos<t.list.length-1)t.pos++
 else if(exam)return submit()
@@ -507,7 +636,7 @@ else if(count(t)<t.list.length)t.pos=t.list.findIndex(id=>t.answers[id]===undefi
 else t.end=true
 break
 case 'submit':return submit()
-case 'finish':t.list.forEach(record);t.end=true;break
+case 'finish':if(!exam||t.end)return;t.list.forEach(record);t.end=true;cloud.capture(t,1);break
 case 'reset':if(exam)s.exams[s.paper]=fresh(papers[s.paper]);else s.sets[s.u][current()]=fresh(t.list);break
 case 'paper':return printSet(i)
 }
@@ -518,4 +647,5 @@ else if(!['pick','remove'].includes(op)&&$('app').getBoundingClientRect().top<0)
 }
 $('print').onclick=setupPrint
 render()
+cloud.start()
 </script></body></html>
